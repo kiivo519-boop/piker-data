@@ -1,0 +1,24 @@
+name: refresh win rates
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: refresh
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install --quiet pillow
+      - run: python3 collect.py
+      - name: save the new numbers
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app state roster.csv maps.csv
+          git diff --cached --quiet && exit 0
+          git commit -m "numbers of $(sed -n 's/^date //p' app/index.txt)"
+          git push
