@@ -1,7 +1,10 @@
 name: refresh win rates
 on:
   schedule:
+    # spare starts: GitHub can skip one; collect.py reads the site only once a day
     - cron: '17 4 * * *'
+    - cron: '43 9 * * *'
+    - cron: '26 15 * * *'
   workflow_dispatch:
 permissions:
   contents: write

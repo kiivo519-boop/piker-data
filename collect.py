@@ -191,7 +191,10 @@ def build(st, roster, maps, today):
 
 def main():
     local = sys.argv[sys.argv.index('--local') + 1] if '--local' in sys.argv else None; today = dt.datetime.now(dt.timezone.utc).date()
-    net = Net(local); st = load('last.json'); roster = rows('roster.csv'); maps = rows('maps.csv'); known = {r[0] for r in roster}; notes = []
+    st = load('last.json')
+    # GitHub may skip or delay a scheduled start, so the job is planned a few times a day; the site is still read once
+    if os.environ.get('GITHUB_EVENT_NAME') == 'schedule' and st.get('ran') == today.isoformat(): print('already read today'); return
+    net = Net(local); roster = rows('roster.csv'); maps = rows('maps.csv'); known = {r[0] for r in roster}; notes = []
     allr, n, day = tier(net.page('/tier-list/ranked'), len([r for r in roster if r[0] in st['all']]) * 9 // 10)
     if not day or not dt.timedelta(0) <= today - day + dt.timedelta(1) <= dt.timedelta(10): raise Bad('date of the table: %s' % day)
     if day < dt.date.fromisoformat(st['date']): raise Bad('table is older than ours')
@@ -210,7 +213,7 @@ def main():
             try: q = square(picture(net, 'emoji', b['id']), pins[0], True); pins += i.to_bytes(2, 'big') + q; pins[1:3] = (int.from_bytes(pins[1:3], 'big') + 1).to_bytes(2, 'big')
             except Bad as e: notes.append('pin of %s: %s' % (s, e))
         known = {r[0] for r in roster}
-    st.update(all=allr, battles=max(n, 1), date=day.isoformat())
+    st.update(ran=today.isoformat(), all=allr, battles=max(n, 1), date=day.isoformat())
     for m in MODES:
         r, k, _ = tier(net.page('/tier-list/ranked/' + m), len(allr) * 7 // 10); st['modes'][m] = {'n': k, 'rows': {a: b for a, b in r.items() if a in known}}
     st['pool'] = [list(x) for x in pool(net.page('/ranked'))]; info = {r[0]: r for r in maps}; miss = 0
